@@ -91,8 +91,9 @@
                   <label
                     for="preferred_start_date"
                     class="sm:hidden block absolute top-1/2 -translate-y-1/2 text-xs left-3.5 uppercase tracking-wider text-dark/60 z-10"
-                    >Preferred Start Date*</label
                   >
+                    Preferred Start Date*
+                  </label>
                 {/if}
                 <input
                   id="preferred_start_date"
@@ -128,8 +129,9 @@
                   <label
                     for="preferred_end_date"
                     class="sm:hidden block absolute top-1/2 -translate-y-1/2 text-xs left-3.5 uppercase tracking-wider text-dark/60 z-10"
-                    >Preferred End Date*</label
                   >
+                    Preferred End Date*
+                  </label>
                 {/if}
                 <input
                   id="preferred_end_date"
