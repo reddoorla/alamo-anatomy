@@ -24,8 +24,10 @@
           href="https://courses.cadaverlabsa.com/"
           target="_blank"
           rel="noopener"
-          class="hover:opacity-70 transition">210 TacLabs</a
+          class="hover:opacity-70 transition"
         >
+          210 TacLabs
+        </a>
         <a href="/contact" class="hover:opacity-70 transition">Contact Us</a>
       </nav>
       <p class="text-xs opacity-80 mt-6">
