@@ -40,6 +40,9 @@
     const before = document.activeElement;
     dialog.querySelector("button")?.focus();
     return () => {
+      // The dialog leaves after its fade; by then the visitor may have chosen another field.
+      const now = document.activeElement;
+      if (now && now !== document.body && !dialog.contains(now)) return;
       if (before instanceof HTMLElement && before.isConnected) before.focus();
     };
   }

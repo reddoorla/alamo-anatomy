@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach, beforeEach } from "vitest";
+import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import LandscapeModal from "./LandscapeModal.svelte";
@@ -72,6 +72,19 @@ describe("the landscape dialog", () => {
     expect(document.activeElement).toBe(field);
   });
 
+  it("leaves the focus alone when the visitor has already chosen another field", async () => {
+    const [first, second] = [0, 1].map(() =>
+      document.body.appendChild(document.createElement("input")),
+    );
+    first.focus();
+    render(LandscapeModal);
+    await tick();
+    await fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    second.focus();
+    await waitFor(() => expect(dialog()).toBeNull());
+    expect(document.activeElement).toBe(second);
+  });
+
   it("keeps Tab on the button while it is open, and leaves Tab alone once closed", async () => {
     render(LandscapeModal);
     await tick();
@@ -96,7 +109,23 @@ describe("the landscape dialog", () => {
     expect(dialog()).toBeNull();
   });
 
-  it("comes back for a new visit, and after a turn that did not dismiss it", async () => {
+  it("still opens and closes where the browser blocks storage", async () => {
+    const blocked = () => {
+      throw new DOMException("blocked", "SecurityError");
+    };
+    const get = vi.spyOn(Storage.prototype, "getItem").mockImplementation(blocked);
+    const set = vi.spyOn(Storage.prototype, "setItem").mockImplementation(blocked);
+    render(LandscapeModal);
+    await tick();
+    await fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(dialog()).toBeNull());
+    expect(get).toHaveBeenCalled();
+    expect(set).toHaveBeenCalled();
+    get.mockRestore();
+    set.mockRestore();
+  });
+
+  it("comes back after a turn that did not dismiss it", async () => {
     render(LandscapeModal);
     await turn(390, 844);
     await waitFor(() => expect(dialog()).toBeNull());
