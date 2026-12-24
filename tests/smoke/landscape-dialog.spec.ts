@@ -67,12 +67,17 @@ test("Tab goes on from the main content when nothing had the focus, and the page
 }) => {
   await page.goto("/about");
   await expect(close(page)).toBeFocused();
-  await page.evaluate(() => window.scrollTo({ top: 1200, behavior: "instant" }));
+  // Down in the footer, where focusing <main> could scroll the page.
+  const bottom = await page.evaluate(() => {
+    window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" });
+    return window.scrollY;
+  });
   await close(page).tap();
   await expect(dialog(page)).toHaveCount(0);
   // A scroll set off by the focus would be smooth, so give it time to show.
   await page.waitForTimeout(500);
-  expect(await page.evaluate(() => window.scrollY)).toBe(1200);
+  // The page's height can settle by a few pixels; the jump up to <main> is over a thousand.
+  expect(Math.abs((await page.evaluate(() => window.scrollY)) - bottom)).toBeLessThan(100);
   expect(await nextTab(page)).toBe("next control");
 });
 
