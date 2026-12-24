@@ -8,6 +8,8 @@
   let showLandscapeModal = $state(false);
   let isTouchDevice = $state(false);
   let dismissed = false;
+  let focusedBefore: Element | null = null;
+  let dialogEl = $state<HTMLElement>();
 
   // Storage throws where a browser blocks it; the dismissal then lasts until a full page load.
   function wasDismissed() {
@@ -31,25 +33,36 @@
   function checkOrientation() {
     const isLandscape = window.innerWidth > window.innerHeight;
     const isSmallScreen = window.innerWidth < 1024;
-    showLandscapeModal = isTouchDevice && isLandscape && isSmallScreen && !dismissed;
+    const show = isTouchDevice && isLandscape && isSmallScreen && !dismissed;
+    if (show && !dialogEl) focusedBefore = document.activeElement;
+    showLandscapeModal = show;
   }
 
   // The close button is the dialog's only control: it takes focus on open, Tab stays on it,
   // and focus returns to where the visitor was (a half-filled form field, say) on close.
-  function holdFocus(dialog: HTMLElement) {
-    const before = document.activeElement;
-    dialog.querySelector("button")?.focus();
+  // Turned back mid-fade, Svelte revives this same dialog, and its intro starts again.
+  const focusClose = () => dialogEl?.querySelector("button")?.focus();
+
+  function returnFocus(dialog: HTMLElement) {
     return () => {
       // The dialog leaves after its fade; by then the visitor may have chosen another field.
       const now = document.activeElement;
       if (now && now !== document.body && !dialog.contains(now)) return;
-      if (before instanceof HTMLElement && before.isConnected) before.focus();
+      if (focusedBefore instanceof HTMLElement) focusedBefore.focus({ preventScroll: true });
+      // Nothing had it, or what did is gone or hidden and does not take it.
+      if (document.activeElement !== focusedBefore || focusedBefore === document.body) {
+        document.getElementById("main-content")?.focus({ preventScroll: true });
+      }
     };
   }
 
-  function onkeydown(event: KeyboardEvent) {
+  // Caught on the way down, so one Escape does not also close the menu behind (Nav.svelte).
+  function onkeydowncapture(event: KeyboardEvent) {
     if (!showLandscapeModal) return;
-    if (event.key === "Escape") dismiss();
+    if (event.key === "Escape") {
+      event.stopPropagation();
+      dismiss();
+    }
     if (event.key === "Tab") event.preventDefault();
   }
 
@@ -64,18 +77,24 @@
   });
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:window {onkeydowncapture} />
 
 {#if showLandscapeModal}
-  <div
-    {@attach holdFocus}
-    transition:fade
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="landscape-heading"
-    class="w-screen h-screen fixed bg-black flex flex-col gap-8 justify-center items-center top-0 left-0 z-50"
-  >
-    <h3 id="landscape-heading" class="text-white">Please Switch to Portrait Mode</h3>
-    <DefaultButton onclick={dismiss} class="min-h-11 min-w-28">Close</DefaultButton>
+  <!-- Svelte makes the dialog inert while it fades, so the second tap of a double tap would land
+       on the page. This layer takes it. -->
+  <div class="fixed inset-0 z-50">
+    <div
+      bind:this={dialogEl}
+      {@attach returnFocus}
+      transition:fade
+      onintrostart={focusClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="landscape-heading"
+      class="w-screen h-screen fixed bg-black flex flex-col gap-8 justify-center items-center top-0 left-0 z-50"
+    >
+      <h3 id="landscape-heading" class="text-white">Please Switch to Portrait Mode</h3>
+      <DefaultButton onclick={dismiss} class="min-h-11 min-w-28">Close</DefaultButton>
+    </div>
   </div>
 {/if}
