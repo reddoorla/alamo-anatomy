@@ -4,6 +4,7 @@
   import ScreenWidthMedia from "$lib/components/ScreenWidthMedia.svelte";
   import ContentWidth from "$lib/components/ContentWidth.svelte";
   import DefaultButton from "$lib/components/DefaultButton.svelte";
+  import { prefersReducedMotion } from "$lib/utils/reduced-motion";
   import { cappedWidths } from "@reddoorla/maintenance/images";
 
   let { data } = $props();
@@ -23,7 +24,8 @@
   $effect(() => {
     const el = thumbButtons[activeIndex];
     if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+      const behavior = prefersReducedMotion() ? "instant" : "smooth";
+      el.scrollIntoView({ behavior, block: "nearest", inline: "center" });
     }
   });
 

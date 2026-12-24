@@ -248,6 +248,21 @@ textarea::-webkit-resizer {
   );
 }
 
+/* A visitor who asks for less motion gets none that the page can do without. Fades of
+   opacity alone (the menu, the landscape dialog) stay: nothing in them moves. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
