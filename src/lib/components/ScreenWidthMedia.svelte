@@ -138,7 +138,7 @@
       type="button"
       onclick={() => loop?.toggle()}
       aria-label={playing ? "Pause background video" : "Play background video"}
-      class="absolute bottom-4 right-4 z-10 size-11 flex items-center justify-center rounded-full bg-dark/80 text-light hover:bg-dark hover:text-white transition"
+      class="absolute bottom-4 right-[4vw] z-10 size-11 flex items-center justify-center rounded-full bg-dark/80 text-light hover:bg-dark hover:text-white transition"
     >
       <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
         {#if playing}
