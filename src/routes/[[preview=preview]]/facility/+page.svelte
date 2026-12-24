@@ -175,7 +175,8 @@
         <PrismicRichText field={d.s4_heading} />
       </div>
       {#if d.s4_button?.text}
-        <DefaultButton dark href={asLink(d.s4_button) ?? ""}>
+        <!-- Its one job is the reserve flow, so it goes there even while its Prismic link is empty. -->
+        <DefaultButton dark href={asLink(d.s4_button) || "/reserve"}>
           {d.s4_button.text}
         </DefaultButton>
       {/if}
