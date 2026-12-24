@@ -42,14 +42,15 @@
   // Turned back mid-fade, Svelte revives this same dialog, and its intro starts again.
   const focusClose = () => dialogEl?.querySelector("button")?.focus();
 
-  // Focusable only while it has the focus: with a lasting tabindex, a click on any text in the page
-  // would focus <main>, and the next Tab would jump back to the top.
+  // The next Tab, or a screen reader, carries on from <main>, as SvelteKit does after a page change.
+  // The attribute must not outlive the call: with it, a click on any text in the page would focus
+  // <main>, and the next Tab would jump back to the top.
   function focusMain() {
     const main = document.getElementById("main-content");
     if (!main) return;
     main.tabIndex = -1;
-    main.addEventListener("blur", () => main.removeAttribute("tabindex"), { once: true });
     main.focus({ preventScroll: true });
+    main.removeAttribute("tabindex");
   }
 
   // To where the visitor was: a half-filled form field, say.

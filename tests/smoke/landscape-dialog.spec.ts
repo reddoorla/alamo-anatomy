@@ -11,6 +11,25 @@ test.use({ viewport: LANDSCAPE, isMobile: true, hasTouch: true });
 const dialog = (page: Page) => page.locator('[aria-labelledby="landscape-heading"]');
 const close = (page: Page) => dialog(page).locator("button");
 
+/** Where the next Tab lands: on the first control in <main>, further down it, or outside it. */
+async function nextTab(page: Page, after = "#main-content") {
+  await page.keyboard.press("Tab");
+  return page.evaluate((selector) => {
+    const main = document.querySelector("#main-content")!;
+    const now = document.activeElement!;
+    const controls = [
+      ...main.querySelectorAll<HTMLElement>("a[href], button, input, select, textarea"),
+    ];
+    const start = [...document.querySelectorAll(selector)].at(-1)!;
+    const next = controls.find(
+      (el) =>
+        start.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING &&
+        el.checkVisibility(),
+    );
+    return now === next ? "next control" : `${now.tagName} ${now.textContent?.trim().slice(0, 40)}`;
+  }, after);
+}
+
 // Close takes the focus as the dialog starts to appear, so the first tap lands mid-fade. Svelte then
 // cuts the closing fade short, which is when a second tap could slip past it.
 for (const reducedMotion of ["reduce", "no-preference"] as const) {
@@ -43,37 +62,26 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
   });
 }
 
-test("focus goes to the main content when nothing had it, without a ring or a scroll", async ({
+test("Tab goes on from the main content when nothing had the focus, and the page does not scroll", async ({
   page,
 }) => {
-  await page.goto("/contact");
+  await page.goto("/about");
   await expect(close(page)).toBeFocused();
   await page.evaluate(() => window.scrollTo({ top: 1200, behavior: "instant" }));
   await close(page).tap();
   await expect(dialog(page)).toHaveCount(0);
-  const main = page.locator("#main-content");
-  await expect(main).toBeFocused();
-  await expect(main).toHaveCSS("outline-style", "none");
   // A scroll set off by the focus would be smooth, so give it time to show.
   await page.waitForTimeout(500);
   expect(await page.evaluate(() => window.scrollY)).toBe(1200);
+  expect(await nextTab(page)).toBe("next control");
 });
 
-test("a click on the page's text does not move the focus, before or after the dialog", async ({
-  page,
-}) => {
-  const main = page.locator("#main-content");
-  await page.setViewportSize(PORTRAIT);
-  await page.goto("/contact");
-  await page.locator("h1").click();
-  await expect(main).not.toBeFocused();
-
-  await page.setViewportSize(LANDSCAPE);
+test("after closing, a tap on the page's text and Tab go on from that text", async ({ page }) => {
+  await page.goto("/about");
   await close(page).tap();
-  await expect(main).toBeFocused();
-  await page.locator("form input:visible").first().focus();
-  await page.locator("h1").click();
-  await expect(main).not.toBeFocused();
+  await expect(dialog(page)).toHaveCount(0);
+  await page.locator("#main-content p").last().tap();
+  expect(await nextTab(page, "#main-content p")).toBe("next control");
 });
 
 test("Tab goes back to Close after a tap on the dialog's background", async ({ page }) => {
@@ -85,7 +93,7 @@ test("Tab goes back to Close after a tap on the dialog's background", async ({ p
   await expect(close(page)).toBeFocused();
 });
 
-test("focus goes to the main content when the control that had it is hidden sideways", async ({
+test("Tab goes on from the main content when the control that had the focus is hidden sideways", async ({
   page,
 }) => {
   await page.setViewportSize(PORTRAIT);
@@ -97,7 +105,7 @@ test("focus goes to the main content when the control that had it is hidden side
   await field.evaluate((el) => (el.style.display = "none"));
   await close(page).tap();
   await expect(dialog(page)).toHaveCount(0);
-  await expect(page.locator("#main-content")).toBeFocused();
+  expect(await nextTab(page)).toBe("next control");
 });
 
 test("closing gives the focus back without scrolling the page", async ({ page }) => {
