@@ -1,15 +1,6 @@
-// Committed per-site smoke manifest. `tests/smoke/pages.spec.ts` iterates this
-// list, asserting each route returns its expected status and paints a hydration
-// marker with no console errors. This ships the SAFE DEFAULT every reddoor-starter
-// clone inherits; each site's figma-slices build grows the list as real routes
-// land (add `{ path, name, hydrationMarker }` entries).
-//
-// NOTE on the default `/` entry: it expects 200, which holds once the clone is
-// wired to a real Prismic repo (getByUID("page","home") resolves). On the bare
-// placeholder starter, `/` returns 404 (the Prismic lookup throws → error(404)),
-// so the `/` case only goes green after Prismic is wired — by design, since the
-// gate is about real site health. The hydration marker `footer` is the shared
-// layout footer, present on every page including the error page.
+// The smoke manifest. `tests/smoke/pages.spec.ts` visits each entry and asserts its
+// status, its hydration marker and a clean console. Every page the sitemap lists
+// belongs here: `scripts/smoke-routes.test.ts` fails when one is missing.
 
 export type SmokeRoute = {
   /** Route path to visit, e.g. "/" or "/about". */
@@ -22,4 +13,10 @@ export type SmokeRoute = {
   expectStatus?: number;
 };
 
-export const smokeRoutes: SmokeRoute[] = [{ path: "/", name: "home", hydrationMarker: "footer" }];
+export const smokeRoutes: SmokeRoute[] = [
+  { path: "/", name: "home", hydrationMarker: "footer" },
+  { path: "/about", name: "about", hydrationMarker: "footer" },
+  { path: "/facility", name: "facility", hydrationMarker: "footer" },
+  { path: "/reserve", name: "reserve", hydrationMarker: 'form[method="POST"]' },
+  { path: "/contact", name: "contact", hydrationMarker: 'form[method="POST"]' },
+];
