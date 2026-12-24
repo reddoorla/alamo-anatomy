@@ -1,0 +1,56 @@
+# One-shot, and never merged: copies the nine files in r2-loops/ to Reddoor's R2 bucket under
+# alamo-anatomy/loops/2026-12-24/ and reads each back from the public host. It writes only that
+# prefix and never overwrites an object whose bytes differ.
+name: r2-loops-upload
+on:
+  push:
+    branches: [claude/r2-loops-upload]
+permissions:
+  contents: read
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      PREFIX: alamo-anatomy/loops/2026-12-24
+      PUBLIC: https://media.reddoorla.com
+    steps:
+      - name: Are the org's R2 secrets shared with this repo?
+        run: |
+          missing=0
+          for name in R2_ACCOUNT_ID AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do
+            if [ -z "${!name}" ]; then echo "::error::$name is empty: this repo is not on the org secret's list"; missing=1; fi
+          done
+          exit $missing
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Upload and read back
+        run: |
+          set -euo pipefail
+          ok=0
+          for file in r2-loops/*; do
+            name=$(basename "$file")
+            case "$name" in *.mp4) type=video/mp4 ;; *.webm) type=video/webm ;; *) exit 1 ;; esac
+            want=$(sha256sum "$file" | cut -d' ' -f1)
+            url="$PUBLIC/$PREFIX/$name"
+            code=$(curl -s -o /tmp/existing -w '%{http_code}' "$url?before=$GITHUB_RUN_ID")
+            if [ "$code" = 200 ] && [ "$(sha256sum /tmp/existing | cut -d' ' -f1)" != "$want" ]; then
+              echo "::error::$name exists with other bytes; refusing to overwrite"; exit 1
+            fi
+            aws s3api put-object --endpoint-url "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com" \
+              --bucket reddoor-video --key "$PREFIX/$name" --body "$file" --content-type "$type" \
+              --cache-control "public, max-age=31536000, immutable" >/dev/null
+            got_type=$(curl -sf -o /tmp/back -w '%{content_type}' "$url?after=$GITHUB_RUN_ID")
+            [ "$(sha256sum /tmp/back | cut -d' ' -f1)" = "$want" ] && [ "$got_type" = "$type" ]
+            echo "verified $name $(stat -c %s "$file") bytes $type"
+            ok=$((ok + 1))
+          done
+          echo "verified $ok of 9"
+          [ "$ok" = 9 ]
