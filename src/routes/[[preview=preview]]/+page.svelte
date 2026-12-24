@@ -20,14 +20,12 @@
   >
     <img src={mark} alt="AATI" class="top-16 left-0 absolute w-40 h-40 opacity-8" />
 
-    <img
-      src={logo}
-      alt="Alamo Anatomy Training Institute"
-      class="w-44 lg:absolute lg:bottom-0 lg:left-0 lg:w-3/4"
-    />
+    <h1 class="w-44 lg:absolute lg:bottom-0 lg:left-0 lg:w-3/4">
+      <img src={logo} alt="Alamo Anatomy Training Institute" class="w-full" />
+    </h1>
 
     <div class="w-72 lg:w-1/3 mt-6 lg:mt-0">
-      <PrismicRichText field={d.s1_subtitle} />
+      <PrismicRichText field={d.s1_subtitle} components={{ heading3: { as: "h2", class: "h3" } }} />
 
       {#if d.s1_button?.text}
         <DefaultButton href={asLink(d.s1_button) ?? ""} class="mt-6">

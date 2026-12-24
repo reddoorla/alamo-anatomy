@@ -5,6 +5,7 @@
   import { loadTurnstile } from "$lib/turnstile";
   import ContentWidth from "$lib/components/ContentWidth.svelte";
   import DefaultButton from "$lib/components/DefaultButton.svelte";
+  import { joinHeadings } from "$lib/join-headings";
 
   let { data, form } = $props();
   const d = $derived(data.page.data);
@@ -62,7 +63,7 @@
       {#if d.s1_eyebrow}
         <h4 class="mb-10 opacity-80">{d.s1_eyebrow}</h4>
       {/if}
-      <PrismicRichText field={d.s1_heading} />
+      <PrismicRichText field={joinHeadings(d.s1_heading)} />
     </div>
 
     <div class="w-full lg:w-3/4">
