@@ -11,7 +11,7 @@ type EdgeContext = { next: () => Promise<Response> };
 
 const EDITOR_PATH = /^\/(preview|slice-simulator)(\/|$)/;
 
-export function isNoindex(url: URL): boolean {
+function isNoindex(url: URL): boolean {
   return url.hostname.endsWith(".netlify.app") || EDITOR_PATH.test(url.pathname);
 }
 

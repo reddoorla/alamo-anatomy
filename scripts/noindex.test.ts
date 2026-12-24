@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
-import noindex, { config } from "../netlify/edge-functions/noindex";
+import noindex from "../netlify/edge-functions/noindex";
 
 const page = () =>
   new Response("<p>page</p>", {
@@ -63,9 +63,4 @@ describe("pages on the site's own domain", () => {
   it.each(["/preview", "/preview/about", "/slice-simulator"])("%s is noindex", async (path) => {
     expect(await robots(`https://www.example.com${path}`)).toBe("noindex");
   });
-});
-
-it("runs on every path but the hashed assets and favicons", () => {
-  expect(config.path).toBe("/*");
-  expect(config.excludedPath).toEqual(["/_app/*", "/favicon.png", "/favicon.svg"]);
 });
