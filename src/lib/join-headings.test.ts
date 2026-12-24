@@ -21,6 +21,8 @@ describe("joinHeadings", () => {
       ["heading2", "b"],
     );
     expect(joinHeadings(mixed)).toEqual(mixed);
-    expect(joinHeadings([])).toEqual([]);
+    for (const empty of [[], null, undefined]) {
+      expect(joinHeadings(empty as RichTextField)).toEqual([]);
+    }
   });
 });

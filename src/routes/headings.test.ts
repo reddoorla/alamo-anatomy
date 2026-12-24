@@ -95,7 +95,14 @@ describe("every page has one h1, its own title", () => {
   });
 });
 
-it("keeps the h1's size on the headings that moved down a level", () => {
-  const { container } = render(Footer);
-  expect(container.querySelector("h2")?.classList).toContain("h1");
+it.each([
+  ["the footer's line", "/", "Speak to theAATI team.", "h1"],
+  ["the home page's line", "/", "Premier Bioskills", "h3"],
+  ["the facility page's second heading", "/facility", "Equipped to Host You", "h1"],
+])("%s is an h2 at its old size", (_what, path, text, size) => {
+  const [, Page, data] = pages.find((page) => page[0] === path)!;
+  render(Page as Component<Record<string, unknown>>, { data: { page: { data } } } as never);
+  render(Footer);
+  const h2 = [...document.querySelectorAll("h2")].find((h) => h.textContent?.trim() === text);
+  expect(h2?.classList).toContain(size);
 });

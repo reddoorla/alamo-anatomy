@@ -3,9 +3,9 @@ import type { RichTextField } from "@prismicio/client";
 /** Editors break a page title over two lines by adding a second "heading 1" block, which
  *  gives the page two titles. This joins neighbouring ones into one, with a line break
  *  between them, so it looks the same and reads as one heading. */
-export function joinHeadings(field: RichTextField): RichTextField {
+export function joinHeadings(field: RichTextField | null | undefined): RichTextField {
   const joined: RichTextField[number][] = [];
-  for (const block of field) {
+  for (const block of field ?? []) {
     const last = joined.at(-1);
     if (block.type === "heading1" && last?.type === "heading1") {
       const offset = last.text.length + 1;
