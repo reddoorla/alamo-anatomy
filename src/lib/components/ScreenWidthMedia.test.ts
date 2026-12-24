@@ -68,7 +68,10 @@ describe("the background video", () => {
 
   it("downloads nothing until it is on screen, and rests when it leaves", async () => {
     const container = await show(HOME);
-    expect(container.querySelector("video")?.getAttribute("preload")).toBe("none");
+    const video = container.querySelector("video")!;
+    // Browsers refuse to start a background video that is not silent and inline.
+    expect(video).toMatchObject({ preload: "none", muted: true, loop: true });
+    expect(video.hasAttribute("playsinline")).toBe(true);
     expect(play).not.toHaveBeenCalled();
     await scrollTo(true);
     expect(play).toHaveBeenCalledTimes(1);
@@ -113,6 +116,10 @@ describe("the background video", () => {
     const container = await show("999");
     expect(container.querySelector("video")).toBeNull();
     expect(container.querySelector("iframe")?.src).toContain("player.vimeo.com/video/999");
+    // Its script reports a clip that fails, which brings the still picture back.
+    expect(
+      document.querySelector('script[src="https://player.vimeo.com/api/player.js"]'),
+    ).not.toBeNull();
   });
 
   it.each([HOME, "999"])("is not there at all for reduced motion (%s)", async (id) => {
