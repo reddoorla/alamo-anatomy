@@ -14,12 +14,9 @@ export function datepicker(node: HTMLInputElement, options: Options = {}) {
     ...options,
   });
 
-  // Mirror placeholder + aria-label from original input to flatpickr's visible alt input
-  if (fp.altInput) {
-    if (node.placeholder) fp.altInput.placeholder = node.placeholder;
-    const aria = node.getAttribute("aria-label");
-    if (aria) fp.altInput.setAttribute("aria-label", aria);
-  }
+  // On a phone flatpickr swaps in a native date input, but gives it a positive tabindex, which
+  // pulls it ahead of every other control.
+  fp.mobileInput?.removeAttribute("tabindex");
 
   return {
     update(newOptions: Options = {}) {

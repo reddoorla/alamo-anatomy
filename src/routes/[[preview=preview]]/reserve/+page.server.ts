@@ -1,6 +1,7 @@
 import { error } from "@sveltejs/kit";
 import * as env from "$app/env/private";
 import { createIngestAction } from "@reddoorla/maintenance/forms";
+import { formMessages } from "$lib/form-messages";
 import { createClient } from "$lib/prismicio";
 import type { Actions } from "./$types";
 
@@ -30,6 +31,7 @@ export const actions: Actions = {
   default: createIngestAction({
     formType: "reserve",
     redirectTo: "/thank-you",
+    ...formMessages,
     getConfig: () => ({ url: env.FORMS_INGEST_URL, token: env.FORMS_INGEST_TOKEN }),
     buildPayload: (form, event) => ({
       // typed columns
