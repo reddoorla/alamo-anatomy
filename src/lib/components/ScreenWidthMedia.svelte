@@ -1,8 +1,11 @@
 <script lang="ts">
   import { PrismicImage } from "@prismicio/svelte";
   import Img from "@zerodevx/svelte-img";
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import { cappedWidths } from "@reddoorla/maintenance/images";
+  import { backgroundLoop } from "$lib/background-loops";
+  import { prefersReducedMotion } from "$lib/utils/reduced-motion";
+  import BackgroundLoop from "./BackgroundLoop.svelte";
 
   let {
     src = "",
@@ -20,14 +23,29 @@
   let viewportWidth: number = $state(768);
   let videoError: boolean = $state(false);
   let iframeElement: HTMLIFrameElement | undefined = $state();
+
+  // Set in the browser, so a visitor who asks for less motion never starts a download. They
+  // keep the still picture, which is also what everyone sees until the video plays.
+  let allowMotion = $state(false);
+  let playing = $state(false);
+  let loop = $state<BackgroundLoop>();
+  // The control appears with the first frame: a video that never plays needs none.
+  let started = $state(false);
+  const sources = $derived(backgroundLoop(vimeoId));
   const coverStyle = $derived(
     ((viewportHeight * percentHeight) / 100) * 16 > viewportWidth * 9
       ? `height: ${percentHeight}lvh; min-width: 100%`
       : `width: 100vw; min-height: ${percentHeight}lvh`,
   );
 
-  onMount(() => {
-    if (vimeoId && iframeElement) {
+  $effect(() => {
+    if (playing) started = true;
+  });
+
+  onMount(async () => {
+    allowMotion = !prefersReducedMotion();
+    await tick();
+    if (iframeElement) {
       const initPlayer = () => {
         if (!window.Vimeo?.Player || !iframeElement) return;
         const player = new window.Vimeo.Player(iframeElement);
@@ -94,7 +112,9 @@
       />
     {/if}
 
-    {#if vimeoId && !videoError}
+    {#if allowMotion && sources}
+      <BackgroundLoop {sources} bind:this={loop} bind:playing />
+    {:else if allowMotion && vimeoId && !videoError}
       <iframe
         bind:this={iframeElement}
         title="background video"
@@ -112,6 +132,24 @@
     {/if}
   </div>
   {@render children?.()}
+
+  {#if started}
+    <button
+      type="button"
+      onclick={() => loop?.toggle()}
+      aria-label={playing ? "Pause background video" : "Play background video"}
+      class="absolute bottom-4 right-[4vw] z-10 size-11 flex items-center justify-center rounded-full bg-dark/80 text-light hover:bg-dark hover:text-white transition"
+    >
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
+        {#if playing}
+          <rect x="2" y="1" width="3.5" height="12" />
+          <rect x="8.5" y="1" width="3.5" height="12" />
+        {:else}
+          <path d="M3 1L13 7L3 13Z" />
+        {/if}
+      </svg>
+    </button>
+  {/if}
 </section>
 
 <style>
