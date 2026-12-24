@@ -12,12 +12,15 @@
 
     <div>
       <h4 class="mb-2">Have Questions?</h4>
-      <h1 class="mb-6">Speak to the<br />AATI team.</h1>
+      <h2 class="h1 mb-6">Speak to the<br />AATI team.</h2>
       <div class="flex gap-4 flex-wrap">
         <DefaultButton dark href="/reserve">Reserve Lab</DefaultButton>
         <DefaultButton dark href="/contact">Contact Us</DefaultButton>
       </div>
-      <nav class="flex flex-col gap-2 sm:gap-6 text-sm uppercase tracking-wider mt-8 md:mt-24">
+      <nav
+        aria-label="Footer"
+        class="flex flex-col gap-2 sm:gap-6 text-sm uppercase tracking-wider mt-8 md:mt-24"
+      >
         <a href="/about" class="hover:opacity-70 transition">About Us</a>
         <a href="/facility" class="hover:opacity-70 transition">Our Facility</a>
         <a
