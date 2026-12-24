@@ -248,6 +248,21 @@ textarea::-webkit-resizer {
   );
 }
 
+/* A visitor who asks for less motion gets none that the page can do without. Fades of
+   opacity alone (the menu, the landscape dialog) stay: nothing in them moves. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
@@ -320,7 +335,10 @@ textarea::-webkit-resizer {
     text-transform: uppercase;
   }
 
-  h1 {
+  /* .h1 and .h3 give a heading's size to an element whose level must differ, so the
+     outline can follow the page while the look stays as designed. */
+  h1,
+  .h1 {
     font-size: 66px;
     line-height: 1.2em;
   }
@@ -328,7 +346,8 @@ textarea::-webkit-resizer {
     font-size: 38px;
     line-height: 1.26em;
   }
-  h3 {
+  h3,
+  .h3 {
     font-size: 24px;
     line-height: 1.45em;
   }
@@ -359,7 +378,8 @@ textarea::-webkit-resizer {
   }
 
   @media (max-width: 768px) {
-    h1 {
+    h1,
+    .h1 {
       font-size: 48px;
     }
     h2 {

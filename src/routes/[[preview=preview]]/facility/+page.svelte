@@ -4,6 +4,7 @@
   import ScreenWidthMedia from "$lib/components/ScreenWidthMedia.svelte";
   import ContentWidth from "$lib/components/ContentWidth.svelte";
   import DefaultButton from "$lib/components/DefaultButton.svelte";
+  import { prefersReducedMotion } from "$lib/utils/reduced-motion";
   import { cappedWidths } from "@reddoorla/maintenance/images";
 
   let { data } = $props();
@@ -23,7 +24,8 @@
   $effect(() => {
     const el = thumbButtons[activeIndex];
     if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+      const behavior = prefersReducedMotion() ? "instant" : "smooth";
+      el.scrollIntoView({ behavior, block: "nearest", inline: "center" });
     }
   });
 
@@ -172,10 +174,14 @@
     </div>
     <div class="w-full lg:w-1/3">
       <div class="mb-6">
-        <PrismicRichText field={d.s4_heading} />
+        <PrismicRichText
+          field={d.s4_heading}
+          components={{ heading1: { as: "h2", class: "h1" } }}
+        />
       </div>
       {#if d.s4_button?.text}
-        <DefaultButton dark href={asLink(d.s4_button) ?? ""}>
+        <!-- Its one job is the reserve flow, so it goes there even while its Prismic link is empty. -->
+        <DefaultButton dark href={asLink(d.s4_button) || "/reserve"}>
           {d.s4_button.text}
         </DefaultButton>
       {/if}

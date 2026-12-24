@@ -165,3 +165,31 @@ Renovate's non-major PR #111 went red at `prettier --check`, its first CI step, 
 The reformat changes no output. Every reformatted file compiles byte-identical, client and server, under svelte 5.57.3 (this branch) and 5.60.2 (Renovate's); the comparer passed its control first, where a planted ` x` gives a difference. Restoring `src/lib/components/Footer.svelte` fails `--check` on that file alone, and the reformatted files also pass under Renovate's prettier 3.10.2. Renovate's #111 (`main`) and its lock-file maintenance PR on `staging` go green once this is on `staging` and then on `main` through the operator's promotion; Renovate's branch itself is not touched.
 
 The same cause was fixed on about twenty fleet repos in November (reddoorla/reddoor-maintenance#2150 and reddoorla/reddoor-maintenance#2237); this repo was not in those sweeps. A lockfile census of every repo with an open Renovate PR on 12-07 found eight still on 4.1.1, and each got this same PR.
+
+## 2026-12-24 — the pre-launch fixes: menu, forms, headings, titles, search blocking (#125 to #133, into `staging`)
+
+The December review (reddoorla/reddoor-workspace `audits/2026-12-22-reddoor-wide-review/F06`) listed what a visitor would trip over on launch day. One PR per concern, and this one, the forms, carries the entry for all of them. The background video is separate (#135) because its files need a storage upload first.
+
+**Search blocking reads each request's host, not the build's URL.** Pages here are prerendered once and served on every host, so a `<meta name="robots">` decided at build time would have followed them onto the real domain until the next build. The edge function in `netlify/edge-functions/noindex.ts` adds `X-Robots-Tag: noindex` on `*.netlify.app` and on `/preview/*`, and nothing anywhere else. Launch has nothing to switch off. `robots.txt` stays open, because a crawler that may not fetch a page never sees its `noindex`. Two things learned: Netlify puts the same header on every deploy preview by itself, so a preview proves nothing and the staging host is the check; and a response the function rewrites stops answering 304, which costs only `netlify.app` hosts.
+
+**The menu fix nearly made things worse.** The open menu now puts the page behind it out of reach (`inert`). The first version cleared that only when the menu closed, and the header's Contact Us button and the browser's Back button both leave the menu open. A keyboard visitor would have arrived on a page that did not exist for them. All my tests passed; a reviewer found it by pressing Back. The menu now closes on every arrival.
+
+**The landscape dialog's Close button opened up a screen nobody had seen.** Until now a phone held sideways never got past that dialog. Once it did, the menu's Home link sat under the header at 844x390. The links now sit closer together under 480 px of height, and scroll under about 300.
+
+**The labels wrap their controls** rather than using `for` and `id`. flatpickr replaces a date field with an input of its own, and a different one on phones. A wrapping label names whichever of them is visible, so the old code that copied labels across is gone. I also believed flatpickr dropped `required` on phones, and wrote a fix and a comment saying so. It does not; only its `tabindex="1"` was wrong.
+
+**Headings moved level without moving a pixel.** `.h1` and `.h3` classes carry the old sizes. Outside the video band, home, about and facility are the same as production at 1280, 900 and 390, compared pixel by pixel.
+
+Left alone, all older than this work: the desktop date fields are marked required but not enforced, because flatpickr makes them read-only and browsers skip read-only fields; a failed submit without JavaScript empties the form; the small line above each title is an `<h4>` before the `<h1>`; the footer links are 12 px tall to a thumb; there is no Content-Security-Policy.
+
+## 2026-12-24 — our own short loops instead of the Vimeo background (#135, into `staging`)
+
+The home, about and facility pages streamed their background from Vimeo. Measured on production over ten seconds without scrolling, a phone took 20,860 kB on `/` and 39,149 kB on `/facility`, about four times what a 1280 px desktop took (5,381 and 11,645 kB). Each page now plays one silent loop of 6 to 8 seconds, cut from the stock clips Reddoor bought and served from R2. There is a 1080 WebM, a 1080 MP4 for browsers without WebM, and a 720 MP4 for phones.
+
+**Prismic still holds the Vimeo number.** `src/lib/background-loops.ts` maps today's three numbers to loops, so no content or model had to change. The cost is that a new number in Prismic plays from Vimeo again, without the pause button, until a loop is cut and added to the map.
+
+**The loop is absent, not hidden, for a visitor who asks for less motion.** There is no `<video>` and no request, only the still picture. Everyone else gets a 44 px pause button, and a video they paused stays paused when they scroll away and back.
+
+**The nine files went up through a one-shot workflow** on the branch `claude/r2-loops-upload`, which is never merged, because the R2 keys exist only as organization secrets. It refuses to overwrite a file whose bytes differ, and it reads each file back. The names carry a date and the files are cached as immutable, so a new cut needs a new folder.
+
+**A deploy preview cannot be weighed as it stands.** The preview read 2,539 kB on a phone, which looked wrong for a 686 kB loop. Netlify's preview toolbar loads three promotional videos of its own, 1.3 MB in all, plus its scripts. Measure on the staging host.
