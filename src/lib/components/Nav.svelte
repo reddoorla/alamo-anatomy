@@ -2,6 +2,7 @@
   import typeLight from "$lib/assets/images/logos/typeLight.svg";
 
   import { fade } from "svelte/transition";
+  import { afterNavigate } from "$app/navigation";
   import { page } from "$app/state";
   import ContentWidth from "./ContentWidth.svelte";
   import DefaultButton from "./DefaultButton.svelte";
@@ -22,6 +23,11 @@
         el.toggleAttribute("inert", menuOpen);
       }
     }
+  });
+
+  // The header's own links and the browser's Back leave the page without a click in the menu.
+  afterNavigate(() => {
+    menuOpen = false;
   });
 
   function closeMenu() {
@@ -96,7 +102,7 @@
     id="site-menu"
     aria-label="Main"
     {@attach (menu) => menu.querySelector("a")?.focus()}
-    class="fixed inset-0 z-40 bg-dark/90 backdrop-blur-lg flex flex-col items-center justify-center gap-8 text-white text-2xl"
+    class="fixed inset-0 z-40 bg-dark/90 backdrop-blur-lg flex flex-col items-center justify-center gap-8 [@media(max-height:480px)]:gap-4 [@media(max-height:480px)]:pt-16 text-white text-2xl"
     onclick={onMenuClick}
     transition:fade
   >

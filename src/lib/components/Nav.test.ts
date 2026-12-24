@@ -4,6 +4,10 @@ import { tick } from "svelte";
 
 const state = vi.hoisted(() => ({ page: { url: new URL("https://example.com/about") } }));
 vi.mock("$app/state", () => state);
+const nav = vi.hoisted(() => ({ arrive: () => {} }));
+vi.mock("$app/navigation", () => ({
+  afterNavigate: (callback: () => void) => (nav.arrive = callback),
+}));
 import Nav from "./Nav.svelte";
 
 const toggle = () => screen.getByRole("button", { name: "Toggle menu" });
@@ -22,7 +26,8 @@ beforeEach(() => {
     return animation as unknown as Animation;
   };
   state.page.url = new URL("https://example.com/about");
-  document.body.innerHTML = '<main><a href="/x">behind</a></main><footer></footer>';
+  document.body.innerHTML =
+    '<a href="#main-content">Skip</a><main><a href="/x">behind</a></main><footer></footer>';
 });
 afterEach(() => {
   cleanup();
@@ -80,17 +85,37 @@ describe("the site menu", () => {
     expect(document.activeElement).not.toBe(toggle());
   });
 
+  it("closes when another way leads to a new page, such as Back or the header's button", async () => {
+    render(Nav);
+    await open();
+    nav.arrive();
+    await waitFor(() => expect(menu()).toBeNull());
+    expect(document.querySelector("main")!.hasAttribute("inert")).toBe(false);
+    expect(document.body.style.overflow).toBe("");
+    expect(document.activeElement).not.toBe(toggle());
+  });
+
   it("takes the page behind out of reach while open, and only then", async () => {
     render(Nav);
     const inert = () =>
-      ["main", "footer"].map((tag) => document.querySelector(tag)!.hasAttribute("inert"));
-    expect(inert()).toEqual([false, false]);
+      ['a[href="#main-content"]', "main", "footer"].map((tag) =>
+        document.querySelector(tag)!.hasAttribute("inert"),
+      );
+    expect(inert()).toEqual([false, false, false]);
     await open();
-    expect(inert()).toEqual([true, true]);
+    expect(inert()).toEqual([true, true, true]);
     await fireEvent.keyDown(document.body, { key: "Escape" });
     await tick();
-    expect(inert()).toEqual([false, false]);
+    expect(inert()).toEqual([false, false, false]);
   });
+});
+
+it("leaves the focus alone when Escape is pressed with the menu closed", async () => {
+  render(Nav);
+  const behind = document.querySelector<HTMLElement>("main a")!;
+  behind.focus();
+  await fireEvent.keyDown(behind, { key: "Escape" });
+  expect(document.activeElement).toBe(behind);
 });
 
 describe("the logo link", () => {
