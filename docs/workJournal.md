@@ -181,3 +181,15 @@ The December review (reddoorla/reddoor-workspace `audits/2026-12-22-reddoor-wide
 **Headings moved level without moving a pixel.** `.h1` and `.h3` classes carry the old sizes. Outside the video band, home, about and facility are the same as production at 1280, 900 and 390, compared pixel by pixel.
 
 Left alone, all older than this work: the desktop date fields are marked required but not enforced, because flatpickr makes them read-only and browsers skip read-only fields; a failed submit without JavaScript empties the form; the small line above each title is an `<h4>` before the `<h1>`; the footer links are 12 px tall to a thumb; there is no Content-Security-Policy.
+
+## 2026-12-24 — our own short loops instead of the Vimeo background (#135, into `staging`)
+
+The home, about and facility pages streamed their background from Vimeo. Measured on production over ten seconds without scrolling, a phone took 20,860 kB on `/` and 39,149 kB on `/facility`, about four times what a 1280 px desktop took (5,381 and 11,645 kB). Each page now plays one silent loop of 6 to 8 seconds, cut from the stock clips Reddoor bought and served from R2. There is a 1080 WebM, a 1080 MP4 for browsers without WebM, and a 720 MP4 for phones.
+
+**Prismic still holds the Vimeo number.** `src/lib/background-loops.ts` maps today's three numbers to loops, so no content or model had to change. The cost is that a new number in Prismic plays from Vimeo again, without the pause button, until a loop is cut and added to the map.
+
+**The loop is absent, not hidden, for a visitor who asks for less motion.** There is no `<video>` and no request, only the still picture. Everyone else gets a 44 px pause button, and a video they paused stays paused when they scroll away and back.
+
+**The nine files went up through a one-shot workflow** on the branch `claude/r2-loops-upload`, which is never merged, because the R2 keys exist only as organization secrets. It refuses to overwrite a file whose bytes differ, and it reads each file back. The names carry a date and the files are cached as immutable, so a new cut needs a new folder.
+
+**A deploy preview cannot be weighed as it stands.** The preview read 2,539 kB on a phone, which looked wrong for a 686 kB loop. Netlify's preview toolbar loads three promotional videos of its own, 1.3 MB in all, plus its scripts. Measure on the staging host.
