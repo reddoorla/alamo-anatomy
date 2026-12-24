@@ -49,7 +49,7 @@
     const main = document.getElementById("main-content");
     if (!main) return;
     main.tabIndex = -1;
-    main.focus({ preventScroll: true });
+    main.focus({ preventScroll: true, focusVisible: false });
     main.removeAttribute("tabindex");
   }
 
