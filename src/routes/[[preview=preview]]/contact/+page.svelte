@@ -5,6 +5,7 @@
   import { loadTurnstile } from "$lib/turnstile";
   import ContentWidth from "$lib/components/ContentWidth.svelte";
   import DefaultButton from "$lib/components/DefaultButton.svelte";
+  import Field from "$lib/components/Field.svelte";
 
   let { data, form } = $props();
   const d = $derived(data.page.data);
@@ -41,11 +42,6 @@
       }
     };
   });
-
-  const inputClass =
-    "flex-1 bg-white text-dark text-base placeholder:text-[#70A19E] placeholder:opacity-60 placeholder:text-xs placeholder:uppercase placeholder:tracking-wider rounded-sm p-4 outline-none focus:ring-2 focus:ring-light";
-  const textareaClass =
-    "bg-white text-dark text-base placeholder:text-[#70A19E] placeholder:opacity-60 placeholder:text-base rounded-sm p-4 outline-none focus:ring-2 focus:ring-light resize-y";
 
   const mapSrc = $derived.by(() => {
     const raw = d.s2_map_embed_url?.trim();
@@ -90,45 +86,38 @@
         </p>
 
         <div class="flex flex-col sm:flex-row gap-5">
-          <input
-            type="text"
+          <Field
+            label="First Name"
             name="first_name"
-            placeholder="First Name*"
-            aria-label="First Name"
+            autocomplete="given-name"
+            ring="focus:ring-light"
             required
-            class={inputClass}
           />
-          <input
-            type="text"
+          <Field
+            label="Last Name"
             name="last_name"
-            placeholder="Last Name*"
-            aria-label="Last Name"
+            autocomplete="family-name"
+            ring="focus:ring-light"
             required
-            class={inputClass}
           />
         </div>
-        <input
-          type="email"
+        <Field
+          label="Email"
           name="email"
-          placeholder="Email*"
-          aria-label="Email"
+          type="email"
+          autocomplete="email"
+          ring="focus:ring-light"
           required
-          class={inputClass}
         />
-        <input
-          type="tel"
+        <Field
+          label="Phone"
           name="phone"
-          placeholder="Phone*"
-          aria-label="Phone"
+          type="tel"
+          autocomplete="tel"
+          ring="focus:ring-light"
           required
-          class={inputClass}
         />
-        <textarea
-          name="message"
-          placeholder="Comments or Questions"
-          aria-label="Comments or Questions"
-          rows="6"
-          class={textareaClass}></textarea>
+        <Field label="Comments or Questions" name="message" rows={6} ring="focus:ring-light" />
 
         {#if turnstileSiteKey}
           <!-- Cloudflare Turnstile mount point; the effect renders it explicitly and
