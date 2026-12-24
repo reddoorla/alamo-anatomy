@@ -7,6 +7,7 @@
   import DefaultButton from "./DefaultButton.svelte";
 
   let menuOpen = $state(false);
+  let toggle: HTMLButtonElement;
   let scrollY = $state(0);
   const isHome = $derived(page.url.pathname === "/" || page.url.pathname === "/preview");
   const showLogo = $derived(
@@ -16,16 +17,44 @@
   $effect(() => {
     if (typeof document !== "undefined") {
       document.body.style.overflow = menuOpen ? "hidden" : "";
+      // The open menu covers the page, so the page behind it leaves the Tab order.
+      for (const el of document.querySelectorAll('a[href="#main-content"], main, footer')) {
+        el.toggleAttribute("inert", menuOpen);
+      }
     }
   });
+
+  function closeMenu() {
+    menuOpen = false;
+    toggle.focus();
+  }
+
+  function onMenuClick(event: MouseEvent) {
+    // A link moves to its page, which takes the focus; a click beside the links only closes.
+    if ((event.target as Element).closest("a")) menuOpen = false;
+    else closeMenu();
+  }
+
+  function onkeydown(event: KeyboardEvent) {
+    if (menuOpen && event.key === "Escape") closeMenu();
+  }
+
+  const links = [
+    { href: "/", label: "Home" },
+    { href: "/about", label: "About Us" },
+    { href: "/facility", label: "Our Facility" },
+    { href: "/reserve", label: "Reserve Lab" },
+    { href: "/contact", label: "Contact Us" },
+  ];
 </script>
 
-<svelte:window bind:scrollY />
+<svelte:window bind:scrollY {onkeydown} />
 
-<nav class="fixed top-0 left-0 w-full z-50 h-16 bg-dark/80 backdrop-blur-lg">
+<nav aria-label="Header" class="fixed top-0 left-0 w-full z-50 h-16 bg-dark/80 backdrop-blur-lg">
   <ContentWidth class="flex items-center h-full justify-between">
     <a
       href="/"
+      inert={!showLogo}
       class="transition-opacity duration-300 {showLogo
         ? 'opacity-100'
         : 'opacity-0 pointer-events-none'}"
@@ -36,9 +65,12 @@
     <div class="h-full flex items-center relative gap-4">
       <DefaultButton href="/contact">Contact Us</DefaultButton>
       <button
+        bind:this={toggle}
         onclick={() => (menuOpen = !menuOpen)}
-        class="text-light hover:text-white transition duration-400 text-2xl flex items-center justify-center"
+        class="px-3 py-3.5 -mx-3 -my-3.5 text-light hover:text-white transition duration-400 text-2xl flex items-center justify-center"
         aria-label="Toggle menu"
+        aria-expanded={menuOpen}
+        aria-controls="site-menu"
       >
         <svg
           width="20"
@@ -58,19 +90,20 @@
 </nav>
 
 {#if menuOpen}
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div
+  <!-- The click only adds "close" to a click beside the links; Escape and the toggle do it by keyboard. -->
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+  <nav
+    id="site-menu"
+    aria-label="Main"
+    {@attach (menu) => menu.querySelector("a")?.focus()}
     class="fixed inset-0 z-40 bg-dark/90 backdrop-blur-lg flex flex-col items-center justify-center gap-8 text-white text-2xl"
-    onclick={() => (menuOpen = false)}
-    onkeydown={(e) => {
-      if (e.key === "Escape") menuOpen = false;
-    }}
+    onclick={onMenuClick}
     transition:fade
   >
-    <a href="/" class="hover:opacity-70 transition"><h3>Home</h3></a>
-    <a href="/about" class="hover:opacity-70 transition"><h3>About Us</h3></a>
-    <a href="/facility" class="hover:opacity-70 transition"><h3>Our Facility</h3></a>
-    <a href="/reserve" class="hover:opacity-70 transition"><h3>Reserve Lab</h3></a>
-    <a href="/contact" class="hover:opacity-70 transition"><h3>Contact Us</h3></a>
-  </div>
+    {#each links as { href, label } (href)}
+      <a {href} class="hover:opacity-70 transition">
+        <span class="block text-2xl leading-[1.45em]">{label}</span>
+      </a>
+    {/each}
+  </nav>
 {/if}

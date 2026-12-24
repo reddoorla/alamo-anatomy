@@ -18,7 +18,7 @@
   <ContentWidth
     class="h-full lg:min-h-[60vh] flex flex-col justify-start items-start lg:items-end pt-72 pb-8 lg:pt-48 lg:pb-60 text-light text-left relative"
   >
-    <img src={mark} alt="AATI" class="top-16 left-0 absolute w-40 h-40 opacity-8" />
+    <img src={mark} alt="" class="top-16 left-0 absolute w-40 h-40 opacity-8" />
 
     <img
       src={logo}
