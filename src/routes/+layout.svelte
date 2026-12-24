@@ -4,6 +4,7 @@
   import { afterNavigate } from "$app/navigation";
   import { repositoryName } from "$lib/prismicio";
   import { siteHref, siteOrigin } from "$lib/site-origin";
+  import { SITE_NAME, pageTitle } from "$lib/page-title";
   import "../app.css";
   import LandscapeModal from "$lib/components/LandscapeModal.svelte";
   import TransitionOverlay from "$lib/components/TransitionOverlay.svelte";
@@ -16,6 +17,8 @@
   // production URL the build was given.
   const origin = $derived(siteOrigin(page.url));
   const href = $derived(siteHref(page.url));
+  const title = $derived(pageTitle(page.data.title));
+  const socialTitle = $derived(page.data.meta_title || title);
 
   const isPreviewOrDev = $derived(import.meta.env.DEV || page.url.pathname.startsWith("/preview"));
 
@@ -54,19 +57,18 @@
 </script>
 
 <svelte:head>
-  <title>{page.data.title ?? "Alamo Anatomy Training Institute"}</title>
+  <title>{title}</title>
   <link rel="canonical" {href} />
   <meta property="og:url" content={href} />
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="Alamo Anatomy Training Institute" />
+  <meta property="og:site_name" content={SITE_NAME} />
   {#if page.data.meta_description}
     <meta name="description" content={page.data.meta_description} />
+    <meta property="og:description" content={page.data.meta_description} />
     <meta name="twitter:description" content={page.data.meta_description} />
   {/if}
-  {#if page.data.meta_title}
-    <meta property="og:title" content={page.data.meta_title} />
-    <meta name="twitter:title" content={page.data.meta_title} />
-  {/if}
+  <meta property="og:title" content={socialTitle} />
+  <meta name="twitter:title" content={socialTitle} />
   <meta property="og:image" content={page.data.meta_image ?? `${origin}/og-default.png`} />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content={page.data.meta_image ?? `${origin}/og-default.png`} />
