@@ -15,11 +15,8 @@ export function datepicker(node: HTMLInputElement, options: Options = {}) {
   });
 
   // On a phone flatpickr swaps in a native date input, but gives it a positive tabindex, which
-  // pulls it ahead of every other control, and drops `required`.
-  if (fp.mobileInput) {
-    fp.mobileInput.removeAttribute("tabindex");
-    fp.mobileInput.required = node.required;
-  }
+  // pulls it ahead of every other control.
+  fp.mobileInput?.removeAttribute("tabindex");
 
   return {
     update(newOptions: Options = {}) {
