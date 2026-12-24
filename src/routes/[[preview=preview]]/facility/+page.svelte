@@ -174,10 +174,14 @@
     </div>
     <div class="w-full lg:w-1/3">
       <div class="mb-6">
-        <PrismicRichText field={d.s4_heading} />
+        <PrismicRichText
+          field={d.s4_heading}
+          components={{ heading1: { as: "h2", class: "h1" } }}
+        />
       </div>
       {#if d.s4_button?.text}
-        <DefaultButton dark href={asLink(d.s4_button) ?? ""}>
+        <!-- Its one job is the reserve flow, so it goes there even while its Prismic link is empty. -->
+        <DefaultButton dark href={asLink(d.s4_button) || "/reserve"}>
           {d.s4_button.text}
         </DefaultButton>
       {/if}
