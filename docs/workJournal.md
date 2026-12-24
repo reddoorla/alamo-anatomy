@@ -194,16 +194,18 @@ The home, about and facility pages streamed their background from Vimeo. Measure
 
 **A deploy preview cannot be weighed as it stands.** The preview read 2,539 kB on a phone, which looked wrong for a 686 kB loop. Netlify's preview toolbar loads three promotional videos of its own, 1.3 MB in all, plus its scripts. Measure on the staging host.
 
-## 2026-12-24 — the landscape dialog's double tap, focus and Escape (this PR, into `staging`)
+## 2026-12-24 — the landscape dialog's double tap, focus and Escape (#137, into `staging`)
 
-29 Navy's review of the same dialog (reddoorla/29-navy#161) found faults that #129's version might share. Measured on the staging site at 844×390 and 932×430, with reduced motion on and off, it had these:
+29 Navy's review of the same dialog (reddoorla/29-navy#161) found faults that #129's version might share. Measured on staging, and on production once #136 had taken it there, at 844×390 and 932×430 with reduced motion on and off, it had these:
 
-- **A second tap on Close went through to the page**, on all five pages. Svelte makes the dialog `inert` while it fades, so a tap 90 ms after the first landed on whatever was underneath; scrolled, that can be a footer link or a form field. A layer around the dialog now takes it. The fade runs with reduced motion on too, so the layer needs no timer of its own; the test runs both settings in case that changes.
+- **A second tap on Close went through to the page**, on all five pages. Svelte makes the dialog `inert` while it fades, so a tap 90 ms after the first landed on whatever was underneath; scrolled on `/contact`, that is a form field. A layer around the dialog now takes it, for 400 ms.
 - **Focus was dropped on `<body>`** when nothing had it before, and when the phone was turned back mid-fade. It now goes to `#main-content`, and back to Close.
 - **One Escape closed the dialog and the menu behind it.** Both listened on the window, and the menu's came first. The dialog now hears the key on its way down and stops it there.
 - **Closing scrolled the page** to the field that got the focus back, 0 to 305 px on `/contact`. It stays put now.
 
 A double tap opening the menu was the one thing not found: Close is in the middle of the screen, away from the menu button.
+
+**Belief corrected: the fade does not always last 400 ms.** The first version had no timer of its own, because this site fades with reduced motion on too. But Svelte plays a closing fade back from wherever the opening one had got to, so closing 100 ms in gave a layer that lasted 115 ms, and a second tap still got through. Two reviewers measured it. An empty span inside the layer now holds it for 400 ms.
 
 `<main>` takes focus now (`tabindex="-1"`), with no ring, because a ring would frame the whole page.
 

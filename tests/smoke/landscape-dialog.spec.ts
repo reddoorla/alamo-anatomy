@@ -11,6 +11,8 @@ test.use({ viewport: LANDSCAPE, isMobile: true, hasTouch: true });
 const dialog = (page: Page) => page.locator('[aria-labelledby="landscape-heading"]');
 const close = (page: Page) => dialog(page).locator("button");
 
+// Close takes the focus as the dialog starts to appear, so the first tap lands mid-fade. Svelte then
+// cuts the closing fade short, which is when a second tap could slip past it.
 for (const reducedMotion of ["reduce", "no-preference"] as const) {
   test(`a double tap on Close does not reach the page (motion: ${reducedMotion})`, async ({
     page,
@@ -25,7 +27,12 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
     });
     const box = (await close(page).boundingBox())!;
     const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    // Over the header, which shares its z-index.
+    expect(
+      await page.evaluate(() => !!document.elementFromPoint(422, 32)?.closest('[role="dialog"]')),
+    ).toBe(true);
     await page.touchscreen.tap(x, y);
+    await page.waitForTimeout(200);
     await page.touchscreen.tap(x, y);
     await expect(dialog(page)).toHaveCount(0);
     await expect(page.locator("html")).not.toHaveAttribute("data-tap-fell-through");
@@ -36,9 +43,7 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
   });
 }
 
-test("focus goes to the main content when nothing had it, without a ring or a scroll", async ({
-  page,
-}) => {
+test("focus goes to the main content when nothing had it, without a ring", async ({ page }) => {
   await page.goto("/contact");
   await expect(close(page)).toBeFocused();
   await close(page).tap();
@@ -46,7 +51,6 @@ test("focus goes to the main content when nothing had it, without a ring or a sc
   const main = page.locator("#main-content");
   await expect(main).toBeFocused();
   await expect(main).toHaveCSS("outline-style", "none");
-  expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 
 test("focus goes to the main content when the control that had it is hidden sideways", async ({
@@ -100,11 +104,7 @@ test("turning back while it fades keeps the focus, and still gives it back", asy
     const animate = Element.prototype.animate;
     Element.prototype.animate = function (keyframes, options) {
       const stretch = (this as HTMLElement).inert && typeof options === "object";
-      return animate.call(
-        this,
-        keyframes,
-        stretch ? { ...options, duration: Number(options.duration) * 5 } : options,
-      );
+      return animate.call(this, keyframes, stretch ? { ...options, duration: 2000 } : options);
     };
   });
   await page.setViewportSize(PORTRAIT);

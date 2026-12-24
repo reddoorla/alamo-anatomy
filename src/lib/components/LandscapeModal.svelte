@@ -38,11 +38,11 @@
     showLandscapeModal = show;
   }
 
-  // The close button is the dialog's only control: it takes focus on open, Tab stays on it,
-  // and focus returns to where the visitor was (a half-filled form field, say) on close.
+  // The close button is the dialog's only control: it takes focus on open, and Tab stays on it.
   // Turned back mid-fade, Svelte revives this same dialog, and its intro starts again.
   const focusClose = () => dialogEl?.querySelector("button")?.focus();
 
+  // To where the visitor was: a half-filled form field, say.
   function returnFocus(dialog: HTMLElement) {
     return () => {
       // The dialog leaves after its fade; by then the visitor may have chosen another field.
@@ -55,6 +55,8 @@
       }
     };
   }
+
+  const holdLayer = (_: Element) => ({ duration: 400 });
 
   // Caught on the way down, so one Escape does not also close the menu behind (Nav.svelte).
   function onkeydowncapture(event: KeyboardEvent) {
@@ -81,8 +83,10 @@
 
 {#if showLandscapeModal}
   <!-- Svelte makes the dialog inert while it fades, so the second tap of a double tap would land
-       on the page. This layer takes it. -->
+       on the page. This layer takes it. The empty span keeps it up for 400ms even when the fade is
+       cut short (on the layer itself, the transition would make that inert too). -->
   <div class="fixed inset-0 z-50">
+    <span out:holdLayer></span>
     <div
       bind:this={dialogEl}
       {@attach returnFocus}
