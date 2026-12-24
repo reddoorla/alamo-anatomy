@@ -95,8 +95,8 @@
 <div class="flex flex-col min-h-screen">
   <Nav />
 
-  <!-- The landscape dialog sends the focus here on close; a ring would frame the whole page. -->
-  <main id="main-content" tabindex="-1" class="outline-none">
+  <!-- The landscape dialog can send the focus here on close; a ring would frame the whole page. -->
+  <main id="main-content" class="outline-none">
     {@render children?.()}
   </main>
 

@@ -42,6 +42,16 @@
   // Turned back mid-fade, Svelte revives this same dialog, and its intro starts again.
   const focusClose = () => dialogEl?.querySelector("button")?.focus();
 
+  // Focusable only while it has the focus: with a lasting tabindex, a click on any text in the page
+  // would focus <main>, and the next Tab would jump back to the top.
+  function focusMain() {
+    const main = document.getElementById("main-content");
+    if (!main) return;
+    main.tabIndex = -1;
+    main.addEventListener("blur", () => main.removeAttribute("tabindex"), { once: true });
+    main.focus({ preventScroll: true });
+  }
+
   // To where the visitor was: a half-filled form field, say.
   function returnFocus(dialog: HTMLElement) {
     return () => {
@@ -50,9 +60,7 @@
       if (now && now !== document.body && !dialog.contains(now)) return;
       if (focusedBefore instanceof HTMLElement) focusedBefore.focus({ preventScroll: true });
       // Nothing had it, or what did is gone or hidden and does not take it.
-      if (document.activeElement !== focusedBefore || focusedBefore === document.body) {
-        document.getElementById("main-content")?.focus({ preventScroll: true });
-      }
+      if (document.activeElement === document.body) focusMain();
     };
   }
 
@@ -65,7 +73,10 @@
       event.stopPropagation();
       dismiss();
     }
-    if (event.key === "Tab") event.preventDefault();
+    if (event.key === "Tab") {
+      event.preventDefault();
+      focusClose(); // a tap on the black background takes the focus off it
+    }
   }
 
   onMount(() => {

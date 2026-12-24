@@ -43,14 +43,46 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
   });
 }
 
-test("focus goes to the main content when nothing had it, without a ring", async ({ page }) => {
+test("focus goes to the main content when nothing had it, without a ring or a scroll", async ({
+  page,
+}) => {
   await page.goto("/contact");
   await expect(close(page)).toBeFocused();
+  await page.evaluate(() => window.scrollTo({ top: 1200, behavior: "instant" }));
   await close(page).tap();
   await expect(dialog(page)).toHaveCount(0);
   const main = page.locator("#main-content");
   await expect(main).toBeFocused();
   await expect(main).toHaveCSS("outline-style", "none");
+  // A scroll set off by the focus would be smooth, so give it time to show.
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => window.scrollY)).toBe(1200);
+});
+
+test("a click on the page's text does not move the focus, before or after the dialog", async ({
+  page,
+}) => {
+  const main = page.locator("#main-content");
+  await page.setViewportSize(PORTRAIT);
+  await page.goto("/contact");
+  await page.locator("h1").click();
+  await expect(main).not.toBeFocused();
+
+  await page.setViewportSize(LANDSCAPE);
+  await close(page).tap();
+  await expect(main).toBeFocused();
+  await page.locator("form input:visible").first().focus();
+  await page.locator("h1").click();
+  await expect(main).not.toBeFocused();
+});
+
+test("Tab goes back to Close after a tap on the dialog's background", async ({ page }) => {
+  await page.goto("/contact");
+  await expect(close(page)).toBeFocused();
+  await page.touchscreen.tap(60, 340);
+  await expect(close(page)).not.toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(close(page)).toBeFocused();
 });
 
 test("focus goes to the main content when the control that had it is hidden sideways", async ({

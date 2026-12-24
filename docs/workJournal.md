@@ -207,6 +207,8 @@ A double tap opening the menu was the one thing not found: Close is in the middl
 
 **Belief corrected: the fade does not always last 400 ms.** The first version had no timer of its own, because this site fades with reduced motion on too. But Svelte plays a closing fade back from wherever the opening one had got to, so closing 100 ms in gave a layer that lasted 115 ms, and a second tap still got through. Two reviewers measured it. An empty span inside the layer now holds it for 400 ms.
 
-`<main>` takes focus now (`tabindex="-1"`), with no ring, because a ring would frame the whole page.
+**`<main>` can take the focus only while it has it.** The first version gave it a lasting `tabindex="-1"`, as ERP's and 29 Navy's layouts have. Here that was new, and it reached desktop visitors who never see the dialog: a click on any text focused `<main>`, and the next Tab jumped back to the top (on `/about`, from 1939 px to 809). The dialog now adds the attribute when it needs it, and takes it away when the focus moves on. There is no ring, because a ring would frame the whole page.
+
+Tab in the dialog now always goes to Close. A tap on the black background used to take the focus off it, with no way back by Tab.
 
 Usage: see ledger, session_013FT5PCuHdHerD1DV4koJiY.
