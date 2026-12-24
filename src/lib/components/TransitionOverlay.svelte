@@ -1,6 +1,7 @@
 <script lang="ts">
   import { afterNavigate, beforeNavigate } from "$app/navigation";
   import { fade } from "svelte/transition";
+  import { prefersReducedMotion } from "$lib/utils/reduced-motion";
 
   const OVERLAY_VISIBLE_DURATION = 400;
   const FADE_OUT_DURATION = 350;
@@ -8,7 +9,7 @@
   let isTransitioning = $state(false);
 
   beforeNavigate(() => {
-    isTransitioning = true;
+    isTransitioning = !prefersReducedMotion();
   });
 
   afterNavigate(() => {
