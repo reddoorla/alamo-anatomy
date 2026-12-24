@@ -28,6 +28,7 @@ async function head(data: Record<string, unknown>) {
     twitterTitle: content('meta[name="twitter:title"]'),
     description: content('meta[name="description"]'),
     ogDescription: content('meta[property="og:description"]'),
+    twitterDescription: content('meta[name="twitter:description"]'),
   };
 }
 
@@ -60,7 +61,11 @@ describe("the page title", () => {
 describe("the description", () => {
   it("reaches search and social tags when Prismic has one", async () => {
     const tags = await head({ title: "About", meta_description: "Words." });
-    expect(tags).toMatchObject({ description: "Words.", ogDescription: "Words." });
+    expect(tags).toMatchObject({
+      description: "Words.",
+      ogDescription: "Words.",
+      twitterDescription: "Words.",
+    });
   });
 
   it("is absent, not empty, when Prismic has none", async () => {
