@@ -231,7 +231,7 @@ Six issues, #80, #84, #85, #86, #87 and #138. Two change what somebody meets.
 
 **An editor who sent a form in a preview got "Page not found" (#87).** The issue called it unverified; it is real, and `/preview/contact` showed it on the first try. `PrismicPreview` puts `/preview` in front of every move inside a preview, the form's redirect to `/thank-you` included, and that page sat outside `[[preview=preview]]`. It has moved in with the others. Exempting it would have worked for the redirect, but its "Back to Home" would then have left the preview. Ordinary visitors still get `/thank-you`.
 
-**A page change behind the landscape dialog dropped the focus to `<body>` (#138).** SvelteKit moves the focus there on every page change. The dialog now takes it back afterwards, if it is still open.
+**A page change behind the landscape dialog dropped the focus to `<body>` (#138).** SvelteKit moves the focus there on every page change. The dialog now takes it back afterwards, if it is still open, and on closing sends it to the new page's main content. Without that second half, which review found, a visitor who tapped a footer link and turned the phone mid-load was sent back to that link.
 
 The rest is about the preview prefix. The rule was written twice, in the layout and in `PrismicPreview`, and is now `src/lib/preview-path.ts`. The scroll hook strips the prefix from both ends, so a click on the previewed page's own link scrolls smoothly again. `PrismicPreview` lost two props nothing passed.
 

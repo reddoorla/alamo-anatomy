@@ -128,7 +128,10 @@ describe("the landscape dialog", () => {
     set.mockRestore();
   });
 
-  it("takes the focus back after a page change while it is open, and only then", async () => {
+  it("keeps the focus through a page change, and does not give it back to the old place", async () => {
+    // Say, the footer link that was tapped: the footer outlives the page.
+    const link = document.body.appendChild(document.createElement("input"));
+    link.focus();
     vi.mocked(afterNavigate).mockClear();
     render(LandscapeModal);
     await tick();

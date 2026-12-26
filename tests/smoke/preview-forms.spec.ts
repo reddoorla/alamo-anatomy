@@ -10,12 +10,15 @@ for (const path of ["/contact", "/reserve"]) {
   }) => {
     await context.addCookies([{ name: "io.prismic.preview", value: "{}", url: baseURL! }]);
     await page.route("https://static.cdn.prismic.io/**", (route) => route.abort());
-    // What the action answers after a delivery; nothing is sent.
-    await page.route(`**/preview${path}*`, (route) =>
-      route.request().method() === "POST"
+    // What the action answers after a delivery; nothing is sent. A submit that
+    // beats the page's script is a native one: back to the form, to try again.
+    await page.route(`**/preview${path}*`, (route) => {
+      const sent = route.request();
+      if (sent.method() !== "POST") return route.fallback();
+      return sent.headers()["x-sveltekit-action"]
         ? route.fulfill({ json: { type: "redirect", status: 303, location: "/thank-you" } })
-        : route.fallback(),
-    );
+        : route.fulfill({ status: 303, headers: { location: `/preview${path}` } });
+    });
     await page.goto(`/preview${path}`, { waitUntil: "load" });
     await expect(async () => {
       await page
