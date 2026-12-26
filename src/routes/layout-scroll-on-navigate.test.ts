@@ -30,15 +30,17 @@ afterEach(() => {
   vi.mocked(afterNavigate).mockClear();
 });
 
-async function navigate(from: string, to: string, type = "goto") {
+async function navigate(from: string | null, to: string, type = "goto") {
   const { default: Layout } = await import("./+layout.svelte");
   render(Layout, { data: { isPreviewSession: true }, children: page });
-  const callback = vi.mocked(afterNavigate).mock.calls[0][0] as unknown as (nav: Nav) => void;
-  callback({
-    from: { url: new URL(from, "https://example.com") },
-    to: { url: new URL(to, "https://example.com") },
-    type,
-  });
+  // Every hook on the page, as kit does: the layout's is not the only one.
+  for (const [callback] of vi.mocked(afterNavigate).mock.calls) {
+    (callback as unknown as (nav: Nav) => void)({
+      from: from === null ? null : { url: new URL(from, "https://example.com") },
+      to: { url: new URL(to, "https://example.com") },
+      type,
+    });
+  }
 }
 
 describe("the layout's scroll reset on navigation", () => {
@@ -67,8 +69,23 @@ describe("the layout's scroll reset on navigation", () => {
     expect(scrollTo).toHaveBeenCalledWith(0, 0);
   });
 
-  it("does not scroll on a same-page navigation", async () => {
-    await navigate("/about", "/about#team");
+  it("does not scroll when only the address's query changes", async () => {
+    await navigate("/about", "/about?from=menu");
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("leaves a click on the previewed page's own link to kit's smooth scroll", async () => {
+    await navigate("/preview/about", "/preview/about");
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("scrolls to the top on the first load, which has no page before it", async () => {
+    await navigate(null, "/about", "enter");
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+  });
+
+  it("leaves back and forward to kit, which restores the place", async () => {
+    await navigate("/about", "/contact", "popstate");
     expect(scrollTo).not.toHaveBeenCalled();
   });
 });

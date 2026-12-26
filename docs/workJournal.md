@@ -224,3 +224,17 @@ The work is in reddoorla/reddoor-maintenance#2461 and is called at `@main`, so a
 Nothing a visitor sees changes.
 
 Usage: see ledger, session_013FT5PBuL5TUobKaH98ZGNH.
+
+## 2026-12-26 — Previews keep the thank-you page, and the landscape dialog keeps the focus (`claude/issue-cleanup-16`, into `staging`)
+
+Six issues, #80, #84, #85, #86, #87 and #138. Two change what somebody meets.
+
+**An editor who sent a form in a preview got "Page not found" (#87).** The issue called it unverified; it is real, and `/preview/contact` showed it on the first try. `PrismicPreview` puts `/preview` in front of every move inside a preview, the form's redirect to `/thank-you` included, and that page sat outside `[[preview=preview]]`. It has moved in with the others. Exempting it would have worked for the redirect, but its "Back to Home" would then have left the preview. Ordinary visitors still get `/thank-you`.
+
+**A page change behind the landscape dialog dropped the focus to `<body>` (#138).** SvelteKit moves the focus there on every page change. The dialog now takes it back afterwards, if it is still open.
+
+The rest is about the preview prefix. The rule was written twice, in the layout and in `PrismicPreview`, and is now `src/lib/preview-path.ts`. The scroll hook strips the prefix from both ends, so a click on the previewed page's own link scrolls smoothly again. `PrismicPreview` lost two props nothing passed.
+
+Tests: the end-of-preview bypass is run for the first time, and first load and back/forward are covered. The `/about` to `/about#team` case is gone, because kit never sends a same-page hash link to that hook; a changed query is the real one and replaced it. A belief corrected: the test named "does not treat a path that only starts with the word preview as a preview" passes with the rule broken, since it compares two paths that never match. The rule now has its own test.
+
+`@prismicio/svelte` 3.3.0 ships a component that would replace the local `PrismicPreview`, as espada did today. It also moves the toolbar to v5, so it is not folded in here.

@@ -1,7 +1,10 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
+import { afterNavigate } from "$app/navigation";
 import LandscapeModal from "./LandscapeModal.svelte";
+
+vi.mock("$app/navigation", () => ({ afterNavigate: vi.fn() }));
 
 const dialog = () => screen.queryByRole("dialog", { name: "Please Switch to Portrait Mode" });
 
@@ -123,6 +126,21 @@ describe("the landscape dialog", () => {
     expect(set).toHaveBeenCalled();
     get.mockRestore();
     set.mockRestore();
+  });
+
+  it("takes the focus back after a page change while it is open, and only then", async () => {
+    vi.mocked(afterNavigate).mockClear();
+    render(LandscapeModal);
+    await tick();
+    const navigated = vi.mocked(afterNavigate).mock.calls[0][0] as unknown as () => void;
+    const close = screen.getByRole("button", { name: "Close" });
+    close.blur(); // what SvelteKit does on a page change
+    navigated();
+    expect(document.activeElement).toBe(close);
+    await fireEvent.click(close);
+    await waitFor(() => expect(dialog()).toBeNull());
+    navigated();
+    expect(document.activeElement).toBe(document.body);
   });
 
   it("comes back after a turn that did not dismiss it", async () => {
