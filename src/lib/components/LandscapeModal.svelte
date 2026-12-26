@@ -44,11 +44,12 @@
   const focusClose = () => dialogEl?.querySelector("button")?.focus();
 
   // SvelteKit moves the focus to <body> when a page changes; with the dialog still open it goes back
-  // to Close, and on closing to the new page's <main>: where the visitor was is gone.
-  afterNavigate(() => {
-    if (!showLandscapeModal) return;
+  // to Close, and on closing to the new page's <main>: where the visitor was is gone. The first load
+  // ("enter") changes no page, and the visitor may already be in a field.
+  afterNavigate(({ type }) => {
+    if (type === "enter") return;
     focusedBefore = null;
-    focusClose();
+    if (showLandscapeModal) focusClose();
   });
 
   // The next Tab, or a screen reader, carries on from <main>, as SvelteKit does after a page change.
