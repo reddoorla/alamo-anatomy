@@ -212,3 +212,15 @@ A double tap opening the menu was the one thing not found: Close is in the middl
 Tab in the dialog now always goes to Close. A tap on the black background used to take the focus off it, with no way back by Tab.
 
 Usage: see ledger, session_013FT5PCuHdHerD1DV4koJiY.
+
+## 2026-12-26 — `main` brings itself into `staging` (this PR, into `staging`)
+
+Renovate merges patches and minors straight into `main`, and `main` takes only an up-to-date branch. So each of those merges put an open promotion PR out of date until somebody ran the bring-main script by hand: #121 did it to #140 this morning, and #141 was the hand fix. This site is the first to have a job for it. On every push to `main` it merges `main` into `staging` through a PR of its own, once CI passes. When it cannot, it opens one issue here, "Staging sync: main is not reaching staging".
+
+The work is in reddoorla/reddoor-maintenance#2461 and is called at `@main`, so a fix there needs no PR here. Renovate would pin that to a commit, so `renovate.json` tells it to leave that one line alone. What the job does and when a person has to act: "The sync job" in that repo's `docs/runbooks/staging-flow.md`.
+
+**It cannot start until it is on `main`.** The promotion that carries it is itself a push to `main`, so that merge is its first run. Merging #140 had left `staging` one commit behind again (the merge commit); this branch was cut from `main`, so landing it as a merge commit makes up that one too.
+
+Nothing a visitor sees changes.
+
+Usage: see ledger, session_013FT5PBuL5TUobKaH98ZGNH.
