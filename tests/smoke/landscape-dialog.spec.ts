@@ -166,3 +166,19 @@ test("turning back while it fades keeps the focus, and still gives it back", asy
   await expect(dialog(page)).toHaveCount(0);
   await expect(field).toBeFocused();
 });
+
+test("a page change behind the open dialog leaves the focus on Close", async ({ page }) => {
+  await page.setViewportSize(PORTRAIT);
+  await page.goto("/about");
+  await page.locator('footer a[href="/contact"]:visible').first().tap();
+  await expect(page).toHaveURL(/\/contact$/);
+  await page.setViewportSize(LANDSCAPE);
+  await expect(close(page)).toBeFocused();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/about$/);
+  await expect(page.locator("#main-content form")).toHaveCount(0);
+  await expect(close(page)).toBeFocused();
+  await close(page).tap();
+  await expect(dialog(page)).toHaveCount(0);
+  expect(await nextTab(page)).toBe("next control");
+});

@@ -2,18 +2,9 @@
   import { beforeNavigate, goto, refreshAll } from "$app/navigation";
   import { getToolbarSrc } from "@prismicio/client";
   import { onMount } from "svelte";
+  import { PREVIEW_PREFIX, unprefixed } from "$lib/preview-path";
 
-  type Props = {
-    repositoryName: string;
-    routePrefix?: string;
-    routePrefixName?: string;
-  };
-
-  const {
-    repositoryName,
-    routePrefix = "preview",
-    routePrefixName = routePrefix,
-  }: Props = $props();
+  const { repositoryName }: { repositoryName: string } = $props();
 
   const toolbarSrc = $derived(getToolbarSrc(repositoryName));
 
@@ -35,16 +26,10 @@
       (event) => {
         event.preventDefault();
         endingPreview = true;
-        goto(
-          new URL(
-            window.location.pathname.replace(
-              new RegExp(`^(/${routePrefix}/?$|/${routePrefix}/)`),
-              "/",
-            ),
-            window.location.origin,
-          ),
-          { refreshAll: true, reset: false },
-        );
+        goto(new URL(unprefixed(window.location.pathname), window.location.origin), {
+          refreshAll: true,
+          reset: false,
+        });
       },
       { signal: controller.signal },
     );
@@ -56,8 +41,8 @@
     const fromParams: Record<string, string | undefined> = navigation.from?.params ?? {};
     if (
       navigation.to &&
-      fromParams[routePrefixName] === routePrefix &&
-      !(routePrefixName in (navigation.to.params || {}))
+      fromParams[PREVIEW_PREFIX] === PREVIEW_PREFIX &&
+      !(PREVIEW_PREFIX in (navigation.to.params || {}))
     ) {
       if (endingPreview) {
         endingPreview = false;
@@ -65,7 +50,7 @@
       }
 
       navigation.cancel();
-      goto(new URL(routePrefix + navigation.to.url.pathname, navigation.to.url.origin));
+      goto(new URL(PREVIEW_PREFIX + navigation.to.url.pathname, navigation.to.url.origin));
     }
   });
 </script>
