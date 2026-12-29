@@ -3,7 +3,7 @@ import { describe, it, expect, afterEach, vi } from "vitest";
 vi.setConfig({ testTimeout: 60_000 });
 import { render, cleanup } from "@testing-library/svelte";
 import { createRawSnippet } from "svelte";
-import { goto } from "$app/navigation";
+import { beforeNavigate, goto } from "$app/navigation";
 
 vi.mock("$app/navigation", () => ({
   afterNavigate: vi.fn(),
@@ -20,6 +20,7 @@ const page = createRawSnippet(() => ({ render: () => "<p>page</p>" }));
 afterEach(() => {
   cleanup();
   vi.mocked(goto).mockClear();
+  vi.mocked(beforeNavigate).mockClear();
 });
 
 function endPreview(path: string) {
@@ -55,5 +56,44 @@ describe("ending a Prismic preview on SvelteKit 3", () => {
     endPreview("/about");
 
     expect(goto).not.toHaveBeenCalled();
+  });
+
+  type Leaving = {
+    from: { params: Record<string, string> };
+    to: { params: Record<string, string>; url: URL };
+    cancel: () => void;
+  };
+
+  /** The move from /preview/about to /about, through every hook on the page. */
+  function leavePreview() {
+    const cancel = vi.fn();
+    const move: Leaving = {
+      from: { params: { preview: "preview" } },
+      to: { params: {}, url: new URL("/about", window.location.origin) },
+      cancel,
+    };
+    for (const [callback] of vi.mocked(beforeNavigate).mock.calls) {
+      (callback as unknown as (nav: Leaving) => void)(move);
+    }
+    return cancel;
+  }
+
+  it("keeps an ordinary link inside the preview", async () => {
+    const { default: Layout } = await import("./+layout.svelte");
+    render(Layout, { data: { isPreviewSession: true }, children: page });
+
+    expect(leavePreview()).toHaveBeenCalledTimes(1);
+    expect(String(vi.mocked(goto).mock.calls[0][0])).toBe(
+      `${window.location.origin}/preview/about`,
+    );
+  });
+
+  it("lets the end of the preview leave it, once", async () => {
+    const { default: Layout } = await import("./+layout.svelte");
+    render(Layout, { data: { isPreviewSession: true }, children: page });
+    endPreview("/preview/about");
+
+    expect(leavePreview()).not.toHaveBeenCalled();
+    expect(leavePreview()).toHaveBeenCalledTimes(1);
   });
 });

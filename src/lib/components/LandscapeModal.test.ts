@@ -1,7 +1,10 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
+import { afterNavigate } from "$app/navigation";
 import LandscapeModal from "./LandscapeModal.svelte";
+
+vi.mock("$app/navigation", () => ({ afterNavigate: vi.fn() }));
 
 const dialog = () => screen.queryByRole("dialog", { name: "Please Switch to Portrait Mode" });
 
@@ -123,6 +126,49 @@ describe("the landscape dialog", () => {
     expect(set).toHaveBeenCalled();
     get.mockRestore();
     set.mockRestore();
+  });
+
+  describe("when the page changes", () => {
+    /** The dialog, opened over a control that outlives the page: a footer link, say. */
+    async function openOver() {
+      const link = document.body.appendChild(document.createElement("input"));
+      link.focus();
+      vi.mocked(afterNavigate).mockClear();
+      render(LandscapeModal);
+      await tick();
+      const close = screen.getByRole("button", { name: "Close" });
+      const navigated = (type: string) => {
+        if (type !== "enter") (document.activeElement as HTMLElement).blur(); // as SvelteKit does
+        const [hook] = vi.mocked(afterNavigate).mock.calls[0];
+        (hook as unknown as (nav: { type: string }) => void)({ type });
+      };
+      return { link, close, navigated };
+    }
+
+    it("keeps the focus, and does not give it back to the old place", async () => {
+      const { close, navigated } = await openOver();
+      navigated("link");
+      expect(document.activeElement).toBe(close);
+      await fireEvent.click(close);
+      await waitFor(() => expect(dialog()).toBeNull());
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it("does not give it back when the change lands as the dialog closes", async () => {
+      const { close, navigated } = await openOver();
+      close.click();
+      navigated("link");
+      await waitFor(() => expect(dialog()).toBeNull());
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it("still gives it back after the first load, which changes no page", async () => {
+      const { link, close, navigated } = await openOver();
+      navigated("enter");
+      await fireEvent.click(close);
+      await waitFor(() => expect(dialog()).toBeNull());
+      expect(document.activeElement).toBe(link);
+    });
   });
 
   it("comes back after a turn that did not dismiss it", async () => {

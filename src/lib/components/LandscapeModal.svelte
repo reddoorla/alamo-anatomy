@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { fade } from "svelte/transition";
+  import { afterNavigate } from "$app/navigation";
   import DefaultButton from "./DefaultButton.svelte";
 
   const DISMISSED_KEY = "landscape-dialog-dismissed";
@@ -41,6 +42,15 @@
   // The close button is the dialog's only control: it takes focus on open, and Tab stays on it.
   // Turned back mid-fade, Svelte revives this same dialog, and its intro starts again.
   const focusClose = () => dialogEl?.querySelector("button")?.focus();
+
+  // SvelteKit moves the focus to <body> when a page changes; with the dialog still open it goes back
+  // to Close, and on closing to the new page's <main>: where the visitor was is gone. The first load
+  // ("enter") changes no page, and the visitor may already be in a field.
+  afterNavigate(({ type }) => {
+    if (type === "enter") return;
+    focusedBefore = null;
+    if (showLandscapeModal) focusClose();
+  });
 
   // The next Tab, or a screen reader, carries on from <main>, as SvelteKit does after a page change.
   // The attribute must not outlive the call: with it, a click on any text in the page would focus
